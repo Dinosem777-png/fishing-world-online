@@ -45,12 +45,16 @@ async function route(req, env) {
     const update=await req.json();
     if (update.pre_checkout_query) {
       const q=update.pre_checkout_query;
-      await sendBot(env,"answerPreCheckoutQuery",{pre_checkout_query_id:q.id,ok:q.currency==="XTR" && String(q.invoice_payload||"").startsWith("autoradar-vip:")});
+      const parts=String(q.invoice_payload||"").split(":");
+      const validPayload=parts.length===3 && parts[0]==="autoradar-vip" && parts[1]===String(q.from.id);
+      await sendBot(env,"answerPreCheckoutQuery",{pre_checkout_query_id:q.id,ok:q.currency==="XTR" && validPayload});
     }
     const m=update.message;
     if (m?.successful_payment) {
       const pay=m.successful_payment, uid=String(m.from.id);
-      if (pay.currency==="XTR" && String(pay.invoice_payload||"").startsWith("autoradar-vip:")) {
+      const payloadParts=String(pay.invoice_payload||"").split(":");
+      const payloadMatches=payloadParts.length===3 && payloadParts[0]==="autoradar-vip" && payloadParts[1]===uid;
+      if (pay.currency==="XTR" && payloadMatches) {
         const exists=await env.DB.prepare("SELECT telegram_payment_charge_id FROM payments WHERE telegram_payment_charge_id=?").bind(pay.telegram_payment_charge_id).first();
         if (!exists) {
           const until=new Date(Date.now()+30*86400000).toISOString();
