@@ -17,7 +17,7 @@ async function verifyInitData(initData, token) {
   if (!hash) return null;
   p.delete("hash");
   const check = [...p.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("\n");
-  const secret = await hmac(enc.encode(token), "WebAppData");
+  const secret = await hmac(enc.encode("WebAppData"), token);
   const calculated = hex(await hmac(secret, check));
   if (calculated !== hash) return null;
   const authDate = Number(p.get("auth_date") || 0);
